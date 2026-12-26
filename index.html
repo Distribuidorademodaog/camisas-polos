@@ -642,6 +642,7 @@ body.co-open{overflow:hidden}
         <a class="btn ty-wa" id="tyWa" href="#" target="_blank" rel="noopener">💬 Confirmar también por WhatsApp</a>
       </div>
       <div class="sum" id="sum3"></div>
+      <div id="bumpContainer"></div>
       <button class="btn btn-ghost ty-close" type="button" onclick="closeCheckout(true)">Cerrar y volver al inicio</button>
     </div>
 
@@ -1046,6 +1047,7 @@ function showThanks(nombre, cel, detalle, tot) {
   $('sum3').innerHTML = sumHTML();
   $('tyWa').href = waLink('Hola, acabo de hacer un pedido en la página a nombre de ' + nombre + ' (' + cel + '):\n' + detalle + '\nTotal: ' + money(tot) + ' (pago contraentrega)');
   goStep(3);
+  renderBumps();
 }
 
 /* ═══════ VARIOS ═══════ */
@@ -1057,6 +1059,197 @@ document.addEventListener('click', function (e) {
     navigator.sendBeacon(CFG.recoveryBase + '/wa-click', JSON.stringify({ btn: label, url: location.pathname, site: CFG.source })); } catch (err) {}
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLb(); });
+
+/* ═══════ ORDER BUMPS (upsells en pantalla de gracias) ═══════ */
+const ORDER_BUMPS = [
+  {
+    id: 'bumpBasica',
+    name: 'Camiseta Básica',
+    precioAntes: 80000,
+    precioAhora: 50000,
+    variants: [
+      { id: 'negra-250',      name: 'Negra 250gr',      img: 'https://camisetasbasicascolombia.com/img/camiseta-negra-250.webp',      tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'blanca-250',     name: 'Blanca 250gr',     img: 'https://camisetasbasicascolombia.com/img/camiseta-blanca-250.webp',     tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'azuloscura-250', name: 'Azul oscura 250gr',img: 'https://camisetasbasicascolombia.com/img/camiseta-azul-oscura-250.webp',tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'beige-250',      name: 'Beige 250gr',      img: 'https://camisetasbasicascolombia.com/img/camiseta-beige-250.webp',      tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'verde-250',      name: 'Verde 250gr',      img: 'https://camisetasbasicascolombia.com/img/camiseta-verde-250.webp',      tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'celeste-250',    name: 'Celeste 250gr',    img: 'https://camisetasbasicascolombia.com/img/camiseta-celeste-250.webp',    tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'negra-200',      name: 'Negra 200gr',      img: 'https://camisetasbasicascolombia.com/img/camiseta-negra-200.webp',      tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'blanca-200',     name: 'Blanca 200gr',     img: 'https://camisetasbasicascolombia.com/img/camiseta-blanca-200.webp',     tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'azulacero-200',  name: 'Azul acero 200gr', img: 'https://camisetasbasicascolombia.com/img/camiseta-azul-acero-200.webp', tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'azulcielo-200',  name: 'Azul cielo 200gr', img: 'https://camisetasbasicascolombia.com/img/camiseta-azul-cielo-200.webp', tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'cafe-200',       name: 'Café 200gr',       img: 'https://camisetasbasicascolombia.com/img/camiseta-cafe-200.webp',       tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'roja-200',       name: 'Roja 200gr',       img: 'https://camisetasbasicascolombia.com/img/camiseta-roja-200.webp',       tallas: ['S','M','L','XL','XXL','3XL'] },
+    ]
+  },
+  {
+    id: 'bumpPolo',
+    name: 'Polo Premium',
+    precioAntes: 100000,
+    precioAhora: 60000,
+    variants: [
+      { id: 'blanca',    name: 'Blanca',    img: 'https://media.camisascolombia.com/order-bumps/polo-blanca-v2.webp',  tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'negra',     name: 'Negra',     img: 'https://media.camisascolombia.com/order-bumps/polo-negra-v2.webp',   tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'verde',     name: 'Verde',     img: 'img/polo-verde.webp',                                               tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'caqui',     name: 'Caqui',     img: 'https://media.camisascolombia.com/order-bumps/polo-caqui.webp',      tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'beige',     name: 'Beige',     img: 'https://media.camisascolombia.com/order-bumps/polo-beige.webp',      tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'naranja',   name: 'Naranja',   img: 'https://media.camisascolombia.com/order-bumps/polo-terracota.webp',  tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'celeste',   name: 'Celeste',   img: 'https://media.camisascolombia.com/order-bumps/polo-celeste.webp',    tallas: ['S','M','L','XL','XXL','3XL'] },
+      { id: 'pg-beige',  name: 'PG Beige',  img: 'https://media.camisascolombia.com/order-bumps/purificaciongarcia-beige.webp',   tallas: ['M','L','XL','XXL'] },
+      { id: 'pg-azulrey',name: 'PG Azul rey',img:'https://media.camisascolombia.com/order-bumps/purificaciongarcia-azulrey.webp', tallas: ['M','L','XL','XXL'] },
+    ]
+  },
+  {
+    id: 'bumpVineyard',
+    name: 'Camisetas Vineyard',
+    precioAntes: 80000,
+    precioAhora: 50000,
+    variants: [
+      { id: 'vy-negra',      name: 'Vineyard Negra',      img: 'https://camisas-landing.vercel.app/vineyard-negra.webp',      tallas: ['M','L','XL','3XL'] },
+      { id: 'vy-azuloscura', name: 'Vineyard Azul oscura',img: 'https://camisas-landing.vercel.app/vineyard-azuloscura.webp', tallas: ['M','L','XL','XXL','3XL'] },
+      { id: 'vy-blanca',     name: 'Vineyard Blanca',     img: 'https://camisas-landing.vercel.app/vineyard-blanca.webp',     tallas: ['M','L','XL','XXL','3XL'] },
+      { id: 'vy-azulclara',  name: 'Vineyard Azul clara', img: 'https://camisas-landing.vercel.app/vineyard-azulclara.webp',  tallas: ['M','L','XL','XXL','3XL'] },
+      { id: 'vy-azulmedio',  name: 'Vineyard Azul medio', img: 'https://camisas-landing.vercel.app/vineyard-azulmedio.webp',  tallas: ['M','L','XL','XXL','3XL'] },
+    ]
+  }
+];
+
+const bumpState = {};
+let bumpExtraCounter = 0;
+
+function renderBumps() {
+  const ct = $('bumpContainer');
+  if (!ct) return;
+  ct.innerHTML = '<div style="margin-top:16px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);text-align:center;">Agrega a tu pedido con descuento</div>';
+  ORDER_BUMPS.forEach(bump => {
+    bumpState[bump.id] = [];
+    const v0 = bump.variants[0];
+    const d = document.createElement('div');
+    d.className = 'bump';
+    d.id = bump.id;
+    d.dataset.selectedVariant = v0.id;
+    d.dataset.selectedTalla = '';
+    const thumbs = bump.variants.map((v,i) =>
+      `<button class="${i===0?'on':''}" data-vid="${v.id}" onclick="bumpSelectVar('${bump.id}','${v.id}')"><img src="${v.img}" alt="${v.name}" onerror="this.style.display='none'">${v.name.split(' ').pop()}</button>`
+    ).join('');
+    const tallas = v0.tallas.map(t =>
+      `<button onclick="bumpSelectTalla('${bump.id}','${t}',this)">${t}</button>`
+    ).join('');
+    d.innerHTML = `
+      <div class="bk">🔥 Oferta especial</div>
+      <h4>${bump.name}</h4>
+      <div class="pr">${money(bump.precioAhora)} <s>${money(bump.precioAntes)}</s> <i>−${money(bump.precioAntes - bump.precioAhora)}</i></div>
+      <div class="vars" id="${bump.id}-vars">${thumbs}</div>
+      <div class="tallas" id="${bump.id}-tallas">${tallas}</div>
+      <div id="${bump.id}-extras"></div>
+      <div style="text-align:center;margin-bottom:10px;"><a href="javascript:void(0)" onclick="bumpAddExtra('${bump.id}')" style="color:var(--accent);font-size:12px;font-weight:700;text-decoration:none;">＋ Agregar otro color / talla</a></div>
+      <button class="btn" id="${bump.id}-cta" onclick="bumpSubmit('${bump.id}')" disabled>+ Agregar a mi pedido</button>`;
+    ct.appendChild(d);
+  });
+}
+
+function bumpSelectVar(bumpId, variantId) {
+  const bump = ORDER_BUMPS.find(b => b.id === bumpId);
+  const variant = bump.variants.find(v => v.id === variantId);
+  if (!variant) return;
+  const card = $(bumpId);
+  card.dataset.selectedVariant = variantId;
+  card.dataset.selectedTalla = '';
+  card.querySelectorAll('.vars button').forEach(b => b.classList.toggle('on', b.dataset.vid === variantId));
+  const td = $(bumpId + '-tallas');
+  td.innerHTML = variant.tallas.map(t =>
+    `<button onclick="bumpSelectTalla('${bumpId}','${t}',this)">${t}</button>`
+  ).join('');
+  bumpCheckReady(bumpId);
+}
+
+function bumpSelectTalla(bumpId, talla, btn) {
+  $(bumpId).dataset.selectedTalla = talla;
+  $(bumpId + '-tallas').querySelectorAll('button').forEach(b => b.classList.remove('on'));
+  if (btn) btn.classList.add('on');
+  bumpCheckReady(bumpId);
+}
+
+function bumpAddExtra(bumpId) {
+  const bump = ORDER_BUMPS.find(b => b.id === bumpId);
+  const lineId = bumpId + '-ex-' + (++bumpExtraCounter);
+  const ext = $(bumpId + '-extras');
+  const opts = bump.variants.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+  const v0 = bump.variants[0];
+  const tl = v0.tallas.map(t => `<button onclick="bumpExTalla('${lineId}','${t}',this)">${t}</button>`).join('');
+  const div = document.createElement('div');
+  div.id = lineId;
+  div.dataset.selectedVariant = v0.id;
+  div.dataset.selectedTalla = '';
+  div.style.cssText = 'background:#f5f7fa;border-radius:10px;padding:10px 12px;border:1px solid var(--line);margin-bottom:8px;position:relative;';
+  div.innerHTML = `<button onclick="this.parentNode.remove();bumpCheckReady('${bumpId}')" style="position:absolute;top:4px;right:8px;background:none;border:none;color:#aaa;font-size:16px;cursor:pointer;">✕</button>
+    <select onchange="bumpExChangeVar('${bumpId}','${lineId}',this.value)" style="width:100%;padding:7px 10px;border-radius:7px;border:1.5px solid var(--line);font-size:13px;margin-bottom:8px;background:#fff;">${opts}</select>
+    <div class="tallas" id="${lineId}-tallas">${tl}</div>`;
+  ext.appendChild(div);
+  bumpCheckReady(bumpId);
+}
+
+function bumpExChangeVar(bumpId, lineId, variantId) {
+  const bump = ORDER_BUMPS.find(b => b.id === bumpId);
+  const variant = bump.variants.find(v => v.id === variantId);
+  const line = $(lineId);
+  line.dataset.selectedVariant = variantId;
+  line.dataset.selectedTalla = '';
+  $(lineId + '-tallas').innerHTML = variant.tallas.map(t =>
+    `<button onclick="bumpExTalla('${lineId}','${t}',this)">${t}</button>`
+  ).join('');
+  bumpCheckReady(bumpId);
+}
+
+function bumpExTalla(lineId, talla, btn) {
+  $(lineId).dataset.selectedTalla = talla;
+  $(lineId + '-tallas').querySelectorAll('button').forEach(b => b.classList.remove('on'));
+  if (btn) btn.classList.add('on');
+  const bumpId = lineId.split('-ex-')[0];
+  bumpCheckReady(bumpId);
+}
+
+function bumpCheckReady(bumpId) {
+  const card = $(bumpId);
+  const cta = $(bumpId + '-cta');
+  if (!cta || cta.classList.contains('added')) return;
+  const mainOk = !!card.dataset.selectedTalla;
+  let extrasOk = true;
+  card.querySelectorAll('[id^="' + bumpId + '-ex-"]').forEach(ex => {
+    if (!ex.dataset.selectedTalla) extrasOk = false;
+  });
+  cta.disabled = !(mainOk && extrasOk);
+}
+
+function bumpSubmit(bumpId) {
+  const bump = ORDER_BUMPS.find(b => b.id === bumpId);
+  const card = $(bumpId);
+  const cta = $(bumpId + '-cta');
+  if (cta.classList.contains('added')) return;
+  const lines = [];
+  const mv = bump.variants.find(v => v.id === card.dataset.selectedVariant);
+  if (mv && card.dataset.selectedTalla) lines.push({ nombre: bump.name, color: mv.name, talla: card.dataset.selectedTalla, qty: 1 });
+  card.querySelectorAll('[id^="' + bumpId + '-ex-"]').forEach(ex => {
+    const v = bump.variants.find(v => v.id === ex.dataset.selectedVariant);
+    if (v && ex.dataset.selectedTalla) lines.push({ nombre: bump.name, color: v.name, talla: ex.dataset.selectedTalla, qty: 1 });
+  });
+  if (!lines.length) return;
+  cta.classList.add('added');
+  cta.textContent = '✓ Agregado al pedido';
+  cta.disabled = true;
+  const detalle = lines.map(l => `${l.nombre} – ${l.color} – Talla ${l.talla}`).join(' | ');
+  const totalPrice = lines.length * bump.precioAhora;
+  const nombre = $('fNombre') ? $('fNombre').value.trim() : '';
+  const cel = $('fCel') ? $('fCel').value.trim() : '';
+  const bumpOrderId = 'BUMP-PL-' + Date.now();
+  if (typeof emailjs !== 'undefined') {
+    emailjs.send(CFG.emailjs.serviceId, CFG.emailjs.templateId, {
+      pedido_id: bumpOrderId, nombre, celular: cel, Correo: '', cantidad: lines.length,
+      total: money(totalPrice), detalle, cedula:'', ciudad:'', direccion:'', barrio:''
+    }).catch(() => {});
+  }
+  post(CFG.n8nPedido, { order_id: bumpOrderId, name: nombre, email: '', phone: cel, total: totalPrice, detalle, source: CFG.source, producto: 'bump-polo' }).catch(() => {});
+}
 
 document.addEventListener('DOMContentLoaded', function () {
   $('year').textContent = new Date().getFullYear();
