@@ -3,6 +3,6 @@
   "trailingSlash": false,
   "framework": null,
   "installCommand": "echo 'sitio estatico - sin dependencias'",
-  "buildCommand": "rm -rf dist && mkdir dist && cp index.html video-polos.mp4 dist/",
+  "buildCommand": "rm -rf dist && mkdir dist && cp index.html dist/ && cp -r img dist/",
   "outputDirectory": "dist"
 }
