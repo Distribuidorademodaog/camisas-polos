@@ -706,7 +706,7 @@ const LIFESTYLE = {};
 const POLOS = {
   'polo-blanca-v2.webp': { nombre: 'Polo Blanca',    tallas: ['S','M','L','XL','XXL','3XL'] },
   'polo-negra-v2.webp':  { nombre: 'Polo Negra',     tallas: ['S','M','L','XL','XXL','3XL'] },
-  'polo-verde.webp':     { nombre: 'Polo Verde',     tallas: ['S','M','L','XL','XXL','3XL'] },
+  'polo-verde.webp':     { nombre: 'Polo Verde',     tallas: ['S','M','L','XL','XXL','3XL'], img: 'img/polo-verde.webp' },
   'polo-caqui.webp':     { nombre: 'Polo Caqui',     tallas: ['S','M','L','XL','XXL','3XL'] },
   'polo-beige.webp':     { nombre: 'Polo Beige',     tallas: ['S','M','L','XL','XXL','3XL'] },
   'polo-terracota.webp': { nombre: 'Polo Naranja', tallas: ['S','M','L','XL','XXL','3XL'] },
@@ -753,7 +753,7 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add
 /* ═══════ CATÁLOGO ESTÁTICO ═══════ */
 let INV = [], invReady = false;
 function loadInventory() {
-  INV = Object.entries(POLOS).map(([k, v]) => ({ key: k, name: v.nombre, img: CFG.imgBase + k, tallas: v.tallas.map(normT), sw: swatchFor(v.nombre) }));
+  INV = Object.entries(POLOS).map(([k, v]) => ({ key: k, name: v.nombre, img: v.img || CFG.imgBase + k, tallas: v.tallas.map(normT), sw: swatchFor(v.nombre) }));
   invReady = true;
   renderCatalog();
   renderCart();
